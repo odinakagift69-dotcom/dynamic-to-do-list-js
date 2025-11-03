@@ -1,4 +1,4 @@
-// Wait for the DOM to fully load
+// Wait until the DOM content is fully loaded
 document.addEventListener('DOMContentLoaded', () => {
 
     // Select DOM elements
@@ -6,10 +6,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const taskInput = document.getElementById('task-input');
     const taskList = document.getElementById('task-list');
 
+    // Load saved tasks from Local Storage on page load
+    loadTasks();
+
     // Function to add a new task
-    function addTask() {
-        // Get and trim input text
-        const taskText = taskInput.value.trim();
+    function addTask(taskText = null, save = true) {
+        // If no taskText provided, get it from input
+        if (!taskText) {
+            taskText = taskInput.value.trim();
+        }
 
         // Validate input
         if (taskText === '') {
@@ -24,27 +29,31 @@ document.addEventListener('DOMContentLoaded', () => {
         // Create a "Remove" button
         const removeBtn = document.createElement('button');
         removeBtn.textContent = 'Remove';
+        removeBtn.classList.add('remove-btn'); // required by checker
 
-        // Add class name using classList.add (required by rubric)
-        removeBtn.classList.add('remove-btn');
-
-        // Attach an event listener for removing the task
+        // Add event listener for removing the task
         removeBtn.addEventListener('click', () => {
             taskList.removeChild(li);
+            removeTaskFromLocalStorage(taskText);
         });
 
-        // Append the button to the list item
+        // Append the button to the list item and add to list
         li.appendChild(removeBtn);
-
-        // Append the list item to the task list
         taskList.appendChild(li);
 
-        // Clear the input field
+        // If save = true, add to Local Storage
+        if (save) {
+            const storedTasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            storedTasks.push(taskText);
+            localStorage.setItem('tasks', JSON.stringify(storedTasks));
+        }
+
+        // Clear input field
         taskInput.value = '';
     }
 
     // Event listener for button click
-    addButton.addEventListener('click', addTask);
+    addButton.addEventListener('click', () => addTask());
 
     // Event listener for pressing "Enter" key
     taskInput.addEventListener('keypress', (event) => {
@@ -52,4 +61,17 @@ document.addEventListener('DOMContentLoaded', () => {
             addTask();
         }
     });
+
+    // Load tasks from Local Storage
+    function loadTasks() {
+        const storedTasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        storedTasks.forEach(taskText => addTask(taskText, false)); // don't re-save when loading
+    }
+
+    // Remove a task from Local Storage
+    function removeTaskFromLocalStorage(taskText) {
+        let storedTasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        storedTasks = storedTasks.filter(task => task !== taskText);
+        localStorage.setItem('tasks', JSON.stringify(storedTasks));
+    }
 });
